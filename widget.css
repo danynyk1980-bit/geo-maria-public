@@ -1,0 +1,40 @@
+.mgeo-public{--ink:#172e35;--green:#146859;--line:#cbd8d4;box-sizing:border-box;max-width:1180px;margin:0 auto;padding:clamp(16px,4vw,48px);background:#f2f6f4;color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+    .mgeo-public *{box-sizing:border-box}
+    .mgeo-public header{border-top:5px solid var(--green);padding:24px 0}
+    .mgeo-public h1,.mgeo-public h3,.mgeo-public p{margin:0 0 .6em}
+    .mgeo-public h1{font-size:clamp(30px,5vw,58px);line-height:1.04;letter-spacing:-.04em}
+    .mgeo-public h3{font-size:21px;line-height:1.25}
+    .mgeo-public .mg-grid,.mgeo-public .mg-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+    .mgeo-public .mg-controls{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:20px}
+    .mgeo-public select{width:100%;margin-top:5px;background:white;color:var(--ink);font:inherit;padding:9px;border:1px solid #879e96;border-radius:4px}
+    .mgeo-public article,.mgeo-public details{min-width:0;background:white;border:1px solid var(--line);border-radius:8px;padding:clamp(14px,2vw,24px)}
+    .mgeo-public .mg-main{background:#124d43;color:white}
+    .mgeo-public .mg-number{display:block;font-size:clamp(36px,5vw,64px);font-weight:650;line-height:1.2}
+    .mgeo-public .mg-full{grid-column:1/-1}
+    .mgeo-public .mg-row{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+    .mgeo-public .mg-track{display:grid;grid-template-columns:minmax(75px,1fr) 2fr auto;align-items:center;gap:8px;font-size:14px}
+    .mgeo-public progress{width:100%;height:12px;accent-color:var(--green)}
+    .mgeo-public .mg-secondary{accent-color:#537199}
+    .mgeo-public summary{cursor:pointer;font-weight:650}
+    .mgeo-public .mg-rank{max-height:320px;overflow:auto}
+    @media(max-width:680px){.mgeo-public .mg-grid,.mgeo-public .mg-controls{grid-template-columns:1fr}.mgeo-public .mg-track{grid-template-columns:1fr 1fr auto}}
+    .mgeo-public :focus-visible{outline:3px solid #aa5700;outline-offset:3px}
+    .mgeo-public button{font:inherit;cursor:pointer;border:1px solid #739087;background:white;color:#174e42;border-radius:4px;padding:.45em .8em}
+    .mgeo-public .mg-controls{margin-top:16px;align-items:end}
+    .mgeo-public .mg-row{font-size:15px}
+    .mgeo-public progress{display:block;margin:.3rem 0 .7rem}
+    .mgeo-public [hidden]{display:none!important}
+    .mgeo-public .mg-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+    .mgeo-public .mg-kpis article{padding:14px 16px}.mgeo-public .mg-kpis h3{font-size:16px}
+    .mgeo-public .mg-kpis .mg-number{font-size:36px}.mgeo-public .mg-kpis span,.mgeo-public .mg-meta{font-size:14px}
+    .mgeo-public .mg-method,.mgeo-public .mg-topic{padding:12px 14px;margin:8px 0}
+    .mgeo-public .mg-meta{display:block;font-weight:400;margin:4px 0 0}
+    .mgeo-public .mg-answer{overflow-wrap:anywhere}
+    .mgeo-public .mg-answer h5{font-size:1rem;margin:14px 0 6px}
+    .mgeo-public .mg-answer ul,.mgeo-public .mg-answer ol{padding-left:24px}
+    .mgeo-public [data-view="catalog"] a{overflow-wrap:anywhere;text-decoration:underline}
+    .mgeo-public [data-view="catalog"] h4{margin:18px 0 8px}
+    .mgeo-public .mg-status-select{display:block;max-width:320px;margin:12px 0}
+#mgeo-public-widget{box-sizing:border-box;max-width:1180px;margin:0 auto;padding:clamp(16px,4vw,48px);background:#f2f6f4;color:#172e35;font:16px/1.5 system-ui,sans-serif}
+#mgeo-public-widget button{font:inherit;cursor:pointer;border:1px solid #739087;background:white;color:#174e42;border-radius:4px;padding:.45em .8em}
+#mgeo-public-widget :focus-visible{outline:3px solid #aa5700;outline-offset:3px}
