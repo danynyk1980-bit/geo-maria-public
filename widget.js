@@ -1,8 +1,8 @@
 (async () => {
   "use strict";
   const host=document.getElementById("mgeo-public-widget"), script=document.currentScript, base=new URL(".",script.src);
-  const fetchText=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();return r.text()};
-  const fetchJson=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error();return r.json()};
+  const fetchText=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(name+" · HTTP "+r.status);return r.text()};
+  const fetchJson=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(name+" · HTTP "+r.status);return r.json()};
   async function start(){
     host.setAttribute("aria-busy","true");
     try{
@@ -12,9 +12,9 @@
       host.replaceChildren(document.importNode(section,true));
       await mount(host.querySelector(".mgeo-public"),vocab,data);
       host.removeAttribute("aria-busy");
-    }catch{
+    }catch(error){
       host.removeAttribute("aria-busy");
-      const message=document.createElement("p");message.textContent="Не удалось загрузить GEO-данные. Проверьте подключение и попробуйте ещё раз.";
+      const message=document.createElement("p");message.textContent="Не удалось загрузить GEO-данные. Проверьте подключение и попробуйте ещё раз."+(error?.message?" Причина: "+error.message:" ");
       const retry=document.createElement("button");retry.type="button";retry.textContent="Повторить загрузку";retry.addEventListener("click",start);
       host.replaceChildren(message,retry);
     }
