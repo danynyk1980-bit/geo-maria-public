@@ -1,0 +1,22 @@
+<section class="mgeo-public" lang="ru">
+<header><p>GEO-мониторинг</p><h1>Мария Щитова</h1><p>Видимость в ответах искусственного интеллекта</p><p data-view="stamp"></p></header>
+  <div class="mg-kpis">
+    <article class="mg-main"><h3>Рекомендации без имени</h3><strong class="mg-number" data-view="blind"></strong><span data-view="blind-base"></span></article>
+    <article><h3>Узнаваемость по имени</h3><strong class="mg-number" data-view="named"></strong><span data-view="named-base"></span></article>
+    <article><h3>Органическая видимость</h3><strong class="mg-number" data-view="organic"></strong><span data-view="organic-base"></span></article>
+    <article><h3>Проверенные темы</h3><strong class="mg-number" data-view="coverage"></strong></article>
+  </div>
+  <div class="mg-controls"><label>ИИ-система<select data-filter="service"></select></label><label>Дата замера<select data-filter="date"></select></label><label>Тема запроса<select data-filter="category"></select></label><button type="button" data-reset>Сбросить фильтры</button></div>
+  <p data-view="status" role="status" aria-live="polite" aria-atomic="true"></p><p data-view="notice"></p>
+  <div class="mg-grid">
+    <details class="mg-full mg-method"><summary>Как считаются показатели</summary><p>Доли рассчитаны по размеченным ответам на контрольные вопросы. Для узнаваемости учитываем упоминания в ответах на вопросы с фамилией. Для органической видимости и рекомендаций берём ответы на вопросы без фамилии. Охват показывает, сколько тем выбранного направления получили хотя бы один ответ.</p><p>В динамику и прямое сравнение входят одинаковые вопросы с сопоставимыми условиями проверки. В списках источников и участников каждое название учитываем один раз на ответ.</p><div data-view="originals"></div></details>
+    <article class="mg-full"><h3>Результаты по ИИ</h3><p>Сравнение предварительное. Сервисы могли отвечать на разные вопросы и формулировки.</p><div data-view="services"></div></article>
+    <article class="mg-full"><h3>Каталог тем</h3><label class="mg-status-select">Статус темы<select data-topic-status><option value="">Все темы</option><option value="rec">С рекомендациями</option><option value="mention">С упоминаниями</option><option value="absent">Без упоминаний</option><option value="named">Запросы по имени</option><option value="none">Без данных</option></select></label><div data-view="catalog"></div></article>
+    <article><h3>Прямое сравнение ИИ</h3><div data-view="compare"></div></article>
+    <article><h3>Динамика по датам</h3><div data-view="dates"></div></article>
+    <article class="mg-full"><h3>Результаты по темам</h3><div data-view="categories"></div></article>
+    <article class="mg-full"><h3>По каким запросам рекомендуют Марию</h3><p data-view="insight"></p><div data-view="examples"></div></article>
+    <article><h3>Другие упоминания</h3><button type="button" data-toggle="competitors" aria-expanded="false">Показать топ-10 участников</button><div hidden data-view="competitors"></div></article>
+    <article><h3>Источники</h3><button type="button" data-toggle="sources" aria-expanded="false">Показать топ-10 доменов</button><div hidden data-view="sources"></div></article>
+  </div>
+</section>
