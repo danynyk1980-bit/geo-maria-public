@@ -8,7 +8,7 @@
     try{
       const [html,vocab,data]=await Promise.all([fetchText("widget.html"),fetchJson("widget-config.json"),fetchJson("public.json")]);
       const parsed=new DOMParser().parseFromString(html,"text/html"), section=parsed.querySelector("section.mgeo-public");
-      if(!section)throw Error();
+      if(!section)throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
       host.replaceChildren(document.importNode(section,true));
       await mount(host.querySelector(".mgeo-public"),vocab,data);
       host.removeAttribute("aria-busy");
@@ -56,25 +56,38 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
     const integer=n=>Number.isSafeInteger(n)&&n>=0;
     const validDate=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
     function validate(d){
-      if(!exact(d,["schema","version","updated","topics","formulations","records","groups"])||d.schema!==6||typeof d.version!=="string"||!/^[a-f0-9]{20}$/u.test(d.version)||typeof d.updated!=="string"||!Number.isFinite(Date.parse(d.updated))||new Date(d.updated).toISOString()!==d.updated||!Array.isArray(d.topics)||!Array.isArray(d.formulations)||!Array.isArray(d.records)||!Array.isArray(d.groups))throw Error();
+      if(!exact(d,["schema","version","updated","topics","formulations","records","groups"])||d.schema!==6||typeof d.version!=="string"||!/^[a-f0-9]{20}$/u.test(d.version)||typeof d.updated!=="string"||!Number.isFinite(Date.parse(d.updated))||new Date(d.updated).toISOString()!==d.updated||!Array.isArray(d.topics)||!Array.isArray(d.formulations)||!Array.isArray(d.records)||!Array.isArray(d.groups))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
       const topicIds=new Set(),formIds=new Set();
-      for(const t of d.topics){if(!exact(t,["id","title","category"])||typeof t.id!=="string"||!/^topic-[a-f0-9]{20}$/u.test(t.id)||!t.title||typeof t.category!=="string"||topicIds.has(t.id))throw Error();topicIds.add(t.id)}
-      for(const f of d.formulations){if(!exact(f,["id","topicId","question","category","branded"])||typeof f.id!=="string"||!/^form-[a-f0-9]{20}$/u.test(f.id)||!topicIds.has(f.topicId)||!f.question||typeof f.category!=="string"||typeof f.branded!=="boolean"||formIds.has(f.id))throw Error();formIds.add(f.id)}
+      for(const t of d.topics){if(!exact(t,["id","title","category"])||typeof t.id!=="string"||!/^topic-[a-f0-9]{20}$/u.test(t.id)||!t.title||typeof t.category!=="string"||topicIds.has(t.id))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");topicIds.add(t.id)}
+      const formulationKeys=new Set();
+      for(const f of d.formulations){
+        if(!exact(f,["id","topicId","question","category","branded"])||typeof f.id!=="string"||!/^form-[a-f0-9]{20}$/u.test(f.id)||!topicIds.has(f.topicId)||!f.question||typeof f.category!=="string"||typeof f.branded!=="boolean")throw Error("Некорректная формулировка в public.json");
+        const key=JSON.stringify([f.id,f.topicId,f.category]);
+        if(formulationKeys.has(key))throw Error("Повтор формулировки в одной теме и категории в public.json");
+        formulationKeys.add(key);
+        formIds.add(f.id);
+      }
       for(const a of d.records){if(!exact(a,["topicId","topic","formulationId","question","service","method","model","checkedAt","date","fullAnswer","branded","mentioned","recommended","competitors","organizations","sources","measurementId","category","originalCategory","version"])||!topicIds.has(a.topicId)||!formIds.has(a.formulationId)||!a.topic||!a.question||!vocab.services.includes(a.service)||(typeof a.method!=="string"||!a.method)||(a.model!==null&&typeof a.model!=="string")||!validDate(a.date)||(a.checkedAt!==null&&(typeof a.checkedAt!=="string"||!Number.isFinite(Date.parse(a.checkedAt))))||typeof a.fullAnswer!=="string"||!a.fullAnswer||typeof a.branded!=="boolean"||typeof a.mentioned!=="boolean"||typeof a.recommended!=="boolean"||a.recommended&&!a.mentioned||!Array.isArray(a.competitors)||a.competitors.some(n=>typeof n!=="string"||!Object.hasOwn(vocab.types,n))||!Array.isArray(a.organizations)||a.organizations.some(o=>!exact(o,["name","type"])||typeof o.name!=="string"||typeof o.type!=="string")||!Array.isArray(a.sources)||a.sources.some(s=>{try{const u=new URL(s);return !/^https?:$/.test(u.protocol)||u.username||u.password||!vocab.domains.includes(u.hostname.replace(/^www\./,""))}catch{return true}})||typeof a.measurementId!=="string"||!/^measurement-[a-f0-9]{20}$/u.test(a.measurementId)||typeof a.category!=="string"||typeof a.originalCategory!=="string"||typeof a.version!=="string")throw Error()}
-      if(d.records.some(a=>!d.formulations.some(f=>f.id===a.formulationId&&f.topicId===a.topicId&&f.question===a.question)))throw Error();
+      if(d.records.some(a=>!d.formulations.some(f=>f.id===a.formulationId&&f.topicId===a.topicId&&f.question===a.question)))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
       const seen=new Set(),bindings=new Map();
       for(const r of d.groups){
         if(!exact(r,["service","date","category","original","version","cohort","topic","form","protocol","organic","named","mentions","blind","recommendations","sources","competitors","examples","answers"])||!integer(r.topic)||!r.topic||!integer(r.protocol)||!integer(r.form)||vocab.catalog[r.form]?.category!==r.category||!integer(r.organic)||r.organic>r.blind||r.organic<r.recommendations||
           !vocab.services.includes(r.service)||!vocab.versions.includes(r.version)||!Object.hasOwn(vocab.themes,r.original)||
-          !validDate(r.date)||!integer(r.cohort)||!r.cohort||!["named","blind","mentions","recommendations"].every(k=>integer(r[k]))||r.mentions>r.named||r.recommendations>r.blind)throw Error();
+          !validDate(r.date)||!integer(r.cohort)||!r.cohort||!["named","blind","mentions","recommendations"].every(k=>integer(r[k]))||r.mentions>r.named||r.recommendations>r.blind)throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
         const key=JSON.stringify([r.service,r.date,r.form,r.version,r.cohort,r.protocol]);
-        if(seen.has(key))throw Error();seen.add(key);
-        if(!Array.isArray(r.answers)||r.answers.length!==r.blind+r.named||r.answers.some(a=>!exact(a,["text","mentioned","recommended","links","others"])||typeof a.text!=="string"||typeof a.mentioned!=="boolean"||typeof a.recommended!=="boolean"||a.recommended&&!a.mentioned||!Array.isArray(a.others)||a.others.some(n=>!Object.hasOwn(vocab.types,n))||!Array.isArray(a.links)||a.links.some(s=>{try{const u=new URL(s);return !/^https?:$/.test(u.protocol)||u.username||u.password||!vocab.domains.includes(u.hostname.replace(/^www\./,""));}catch{return true}})))throw Error();
-        for(const k of ["sources","competitors"]){
-          const m=r[k];if(!m||typeof m!=="object"||Array.isArray(m)||Object.entries(m).some(([s,n])=>!integer(n)||n>r.named+r.blind||
-            !(k==="sources"?vocab.domains.includes(s):Object.hasOwn(vocab.types,s))))throw Error();
+        if(seen.has(key))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");seen.add(key);
+        if(!Array.isArray(r.answers)||r.answers.length!==r.blind+r.named||r.answers.some(a=>!exact(a,["text","mentioned","recommended","links","others"])||typeof a.text!=="string"||typeof a.mentioned!=="boolean"||typeof a.recommended!=="boolean"||a.recommended&&!a.mentioned||!Array.isArray(a.others)||a.others.some(n=>!Object.hasOwn(vocab.types,n))||!Array.isArray(a.links)||a.links.some(s=>{try{const u=new URL(s);return !/^https?:$/.test(u.protocol)||u.username||u.password||!vocab.domains.includes(u.hostname.replace(/^www\./,""));}catch{return true}})))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
+        const sourceCounts=new Map();
+        for(const answer of r.answers)for(const link of answer.links){
+          const domain=new URL(link).hostname.replace(/^www\./,"");
+          sourceCounts.set(domain,(sourceCounts.get(domain)||0)+1);
         }
-        if(!Array.isArray(r.examples)||r.examples.some(i=>{const e=vocab.examples[i];return !integer(i)||!e||!r.recommendations||e.service!==r.service||e.date!==r.date||e.version!==r.version||e.question!==vocab.catalog[r.form].question}))throw Error();
+        if(Object.keys(r.sources||{}).length!==sourceCounts.size)throw Error("???????????? ??????? ?????? ? public.json");
+        for(const k of ["sources","competitors"]){
+          const m=r[k];if(!m||typeof m!=="object"||Array.isArray(m)||Object.entries(m).some(([s,n])=>!integer(n)||(k==="sources"?n!==sourceCounts.get(s):n>r.named+r.blind)||
+            !(k==="sources"?vocab.domains.includes(s):Object.hasOwn(vocab.types,s))))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
+        }
+        if(!Array.isArray(r.examples)||r.examples.some(i=>{const e=vocab.examples[i];return !integer(i)||!e||!r.recommendations||e.service!==r.service||e.date!==r.date||e.version!==r.version||e.question!==vocab.catalog[r.form].question}))throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
       }return d;
     }
     data=validate(data);
