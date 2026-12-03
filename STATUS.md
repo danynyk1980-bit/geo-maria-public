@@ -1,9 +1,18 @@
 # GEO-monitoring-Maria — статус проекта
 
-**Обновлено:** 03.12.2026, 21:48 MSK (2026-12-03T18:48:27Z)
+**Обновлено:** 03.12.2026, 22:09 MSK (2026-12-03T19:09:21Z)
 **Публичный снимок:** 83 успешных ответа · 35 тем · 52 формулировки · схема 6 · `bd2303ba72e35b131fa4`
 
-## Последняя задача: расходы Gemini и сквозной тест Gemini + Tavily
+## Последняя задача: диагностика доступа Credential Manager
+
+- Причина `CredRead` error 5 установлена: процесс Codex выполняется под учётной записью текущего пользователя, но Windows token сообщает `AppContainer`. Этот изолированный контекст не имеет доступа к пользовательскому Credential Manager; отсутствие вывода `cmdkey /list` внутри AppContainer не означает, что записи отсутствуют в обычной Windows-сессии. Проверка записи под интерактивным CMD из Codex невозможна.
+- В коде `keyring` используется `WinVaultKeyring` и Generic Credential type 1. Настроенные сервисные имена и аккаунты для Gemini/Tavily согласованы между помощниками, генератором и поиском. Фактическое содержимое/имена записей пользовательского vault из AppContainer проверить нельзя.
+- `Run-Gemini-Tavily.cmd --status` теперь различает «Ключ доступен», «Ключ отсутствует» и «Доступ к хранилищу запрещён», показывает WinError и контекст процесса без вывода секретов. При access denied перед запуском API выводится инструкция запускать команду из обычного CMD. Добавлен `Set-Gemini-Key.cmd`; существующий `Set-Tavily-Key.cmd` сохранён.
+- Офлайн-тесты с фиктивными значениями: 4 проверки статусов прошли; существующие 2 Python-проверки прототипа и 5 Node-проверок прошли. `--list` выдал все 3 контрольных запроса. Повторный `--status` подтвердил для обоих хранилищ AppContainer/access denied (WinError 5), `apiRequestsSent=0`.
+- Сквозной API-тест не выполнялся: ключи недоступны из текущего изолированного процесса. Нельзя подтвердить их наличие/отсутствие в обычной Windows-сессии. Основная база, публичный JSON и Tilda не изменялись; боковое хранилище тестового результата не создано.
+- Изменены локальные файлы: `Gemini/credential_status.py`, `Gemini/tavily_keyring.py`, `Gemini/gemini_keyring.py`, `backend/run-gemini-tavily.cjs`, `Run-Gemini-Tavily.cmd`, `Set-Gemini-Key.cmd`, `Gemini/README-Tavily.md`, `tests/test_credential_status.py`.
+- Следующий шаг: из обычного CMD текущего пользователя Windows выполнить `Run-Gemini-Tavily.cmd --status`. Если один из ключей отсутствует, сохранить его через `Set-Tavily-Key.cmd` или `Set-Gemini-Key.cmd`, затем повторить статус. Один тестовый запрос запускать только после статуса «Ключ доступен» для обоих сервисов.
+## Предыдущий этап: расходы Gemini и сквозной тест Gemini + Tavily
 
 - По коду `Gemini/gemini_tavily_generate.py` используется `genai.Client(enterprise=True, api_key=...)` и модель `gemini-3-flash-preview`: Gemini Enterprise Agent Platform Express Mode, без Google Search Grounding. Установленная в локальном проекте версия `google-genai` ранее проверена как 3.6.1; в этой задаче версию повторно не запускал.
 - По актуальной официальной таблице Google Cloud, тариф Gemini 3 Flash Preview (Global Standard): $0.25 за 1 млн входных токенов и $1.50 за 1 млн выходных токенов, включая reasoning/thinking. Тарифная страница не подтверждает наличие бесплатной квоты для этой модели. Состояние Cloud Billing и остаток кредитов недоступны для проверки в текущей среде; проверить в Google Cloud Console → Billing → выбранный billing account → Credits и Reports, а связь проекта с аккаунтом — Billing → My projects.
