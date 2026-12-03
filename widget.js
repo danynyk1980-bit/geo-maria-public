@@ -183,7 +183,6 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
       }return d;
     }
     data=validate(data);
-    let notice="Загружен актуальный JSON · версия "+data.version;
     const matches=(r,skip)=>Object.entries(selected).every(([k,v])=>k===skip||!v||r[k]===v);
     const labels={rec:"Мария рекомендована",mention:"Мария упомянута",absent:"Не упомянута",found:"Мария найдена по имени",notfound:"Мария не найдена",none:"Нет данных"};
     const branded=f=>/(?:мария\s+щитова|щитова|shchitova|schitova|shitova)/iu.test(f.question);
@@ -259,10 +258,9 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
         c.replaceChildren(new Option("Все",""),...values.map(v=>new Option(key==="date"?fmt(v):v,v)));c.value=selected[key];
       }
     const when=dates(rs)||"—";
-      view("stamp").textContent="Последний замер: "+(rs.length?fmt(unique(rs.map(r=>r.date)).at(-1)):"—")+" · "+unique(rs.map(r=>r.service)).join(", ")+" · Снимок от "+new Date(data.updated).toLocaleDateString("ru-RU")+" · версия "+data.version;
+      view("stamp").textContent="Последний замер: "+(rs.length?fmt(unique(rs.map(r=>r.date)).at(-1)):"—")+" · Проверены: "+(unique(rs.map(r=>r.service)).join(", ")||"—")+" · "+data.topics.length+" тем";
       for(const [b,h] of metrics){const k=sum(rs,h),n=sum(rs,b),id=h==="organic"?h:b;view(id).textContent=number(k,n);view(id+"-base").textContent=k+"/"+n+" · "+when}
       view("status").textContent=rs.length?"Ответов: "+volume(rs)+". "+metrics.map(([b,h,t])=>t+": "+sum(rs,h)+" из "+sum(rs,b)).join(". "):"Нет данных по выбранным фильтрам. Сбросьте фильтры, чтобы увидеть все замеры.";
-      view("notice").textContent=notice;
       chart("services",subset(rs,r=>r.service+" · "+fmt(r.date)),"Нет данных");
       for(const s of ["ChatGPT","Алиса AI","Gemini"])if((!selected.service||selected.service===s)&&!rs.some(r=>r.service===s))view("services").append(el("p",s+" · Нет данных"));
       const titles=unique(vocab.catalog.filter(f=>!selected.category||f.category===selected.category).map(f=>f.title));
