@@ -6,11 +6,13 @@
   async function start(){
     host.setAttribute("aria-busy","true");
     try{
-      const [html,vocab,data]=await Promise.all([fetchText("widget.html"),fetchJson("widget-config.json"),fetchJson("public.json")]);
+      const [html,vocab,data,strategy]=await Promise.all([fetchText("widget.html"),fetchJson("widget-config.json"),fetchJson("public.json"),fetchJson("geo-recommendations.json").catch(()=>null)]);
       const parsed=new DOMParser().parseFromString(html,"text/html"), section=parsed.querySelector("section.mgeo-public");
       if(!section)throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
       host.replaceChildren(document.importNode(section,true));
-      await mount(host.querySelector(".mgeo-public"),vocab,data);
+      const root=host.querySelector(".mgeo-public");
+      await mount(root,vocab,data);
+      try{mountStrategy(root,strategy,data)}catch(error){const panel=root.querySelector(".mg-strategy");if(panel)panel.hidden=true;console.warn("GEO strategy unavailable:",error?.message||"render failed")}
       host.removeAttribute("aria-busy");
     }catch(error){
       host.removeAttribute("aria-busy");
@@ -19,6 +21,96 @@
       host.replaceChildren(message,retry);
     }
   }
+
+  function mountStrategy(root,strategy,data){
+    const section=root.querySelector(".mg-strategy");
+    if(!section)return;
+    const valid=strategy&&strategy.schema===1&&typeof strategy.analysisDate==="string"&&Array.isArray(strategy.topics)&&Array.isArray(strategy.platforms)&&Array.isArray(strategy.priorities)&&strategy.baseline;
+    if(!valid){section.hidden=true;return}
+    const view=k=>section.querySelector('[data-strategy="'+k+'"]');
+    const text=(tag,value,cls)=>{const n=document.createElement(tag);n.textContent=value==null?"":String(value);if(cls)n.className=cls;return n};
+    const topicMap=new Map(data.topics.map(t=>[t.id,t]));
+    const platformMap=new Map(strategy.platforms.map(p=>[p.id,p]));
+    const entries=strategy.topics.filter(t=>topicMap.has(t.topicId)&&platformMap.has(t.primary));
+    const basis=new Date(strategy.analysisDate+"T12:00:00Z").toLocaleDateString("ru-RU",{timeZone:"UTC"});
+    view("conclusion").textContent=String(strategy.conclusion||"");
+    view("basis").textContent="Анализ по первому замеру "+basis+" · рекомендации обновлены "+new Date(strategy.updated+"T12:00:00Z").toLocaleDateString("ru-RU",{timeZone:"UTC"})+
+      (strategy.basisVersion!==data.version?" · новые замеры могут отличаться от исходного анализа":"");
+    const baseline=strategy.baseline;
+    const statEntries=[
+      ["Узнаваемость по имени",baseline.brandedMentions+"/"+baseline.brandedAnswers,"Упоминаний в брендовых ответах"],
+      ["Небрендовая видимость",baseline.unbrandedMentions+"/"+baseline.unbrandedAnswers,"Упоминаний в запросах без фамилии"],
+      ["Поиск специалиста",baseline.specialistMentions+"/"+baseline.specialistAnswers,"Ответов, в которых найдена Мария"]
+    ];
+    const numbers=view("numbers");numbers.replaceChildren();
+    for(const [label,value,description] of statEntries){
+      const card=text("div","","mg-strategy-number");
+      card.append(text("span",label),text("strong",value),text("small",description));
+      numbers.append(card);
+    }
+    const priorities=view("priorities");priorities.replaceChildren();
+    for(const item of strategy.priorities){
+      const card=text("div","","mg-strategy-priority");
+      card.append(text("h4",item.title),text("p",item.description),text("small",item.evidence));
+      priorities.append(card);
+    }
+    const labelOf=id=>platformMap.get(id)?.name||id;
+    const questionsOf=id=>data.formulations.filter(f=>f.topicId===id).map(f=>f.question);
+    const makeTag=(priority)=>{
+      const tag=text("span",priority==="P1"?"P1 · высокий":"P2 · следующий этап","mg-strategy-tag");
+      if(priority==="P2")tag.classList.add("mg-p2");
+      return tag;
+    };
+    const featured=view("featured");featured.replaceChildren();
+    for(const item of entries.filter(t=>t.featured)){
+      const card=text("div","","mg-strategy-feature"),name=topicMap.get(item.topicId).title;
+      card.append(makeTag(item.priority),text("h4",item.article),text("p","Тема GEO: "+name),
+        text("p","Площадки: "+labelOf(item.primary)+" · "+labelOf(item.secondary)),
+        text("p","Цель: "+item.commercial));
+      featured.append(card);
+    }
+    if(!featured.children.length)featured.append(text("p","Первый набор материалов уточняется."));
+    const platforms=view("platforms");platforms.replaceChildren();
+    for(const p of [...strategy.platforms].sort((a,b)=>a.rank-b.rank)){
+      const card=text("div","","mg-strategy-platform");
+      const heading=text("h4",""),link=text("a",p.name);
+      try{const u=new URL(p.url);if(u.protocol==="https:"){link.href=u.href;link.target="_blank";link.rel="noopener noreferrer";}else{link.removeAttribute("href")}}catch{link.removeAttribute("href")}
+      heading.append(link);
+      card.append(heading,text("strong",p.role),text("p",p.reason),text("p","Рекомендация: "+p.action));
+      platforms.append(card);
+    }
+    view("note").textContent=String(strategy.note||"");
+    const filters={priority:section.querySelector('[data-plan-filter="priority"]'),platform:section.querySelector('[data-plan-filter="platform"]'),status:section.querySelector('[data-plan-filter="status"]')};
+    for(const p of [...strategy.platforms].sort((a,b)=>a.rank-b.rank))filters.platform.add(new Option(p.name,p.id));
+    for(const status of [...new Set(entries.map(t=>t.status))].sort((a,b)=>a.localeCompare(b,"ru")))filters.status.add(new Option(status,status));
+    const matrix=view("matrix");
+    const renderMatrix=()=>{
+      const subset=entries.filter(item=>
+        (!filters.priority.value||item.priority===filters.priority.value)&&
+        (!filters.platform.value||item.primary===filters.platform.value||item.secondary===filters.platform.value)&&
+        (!filters.status.value||item.status===filters.status.value));
+      subset.sort((a,b)=>a.priority.localeCompare(b.priority)||topicMap.get(a.topicId).title.localeCompare(topicMap.get(b.topicId).title,"ru"));
+      matrix.replaceChildren();
+      view("count").textContent="Показано "+subset.length+" из "+entries.length+" тем.";
+      for(const item of subset){
+        const topic=topicMap.get(item.topicId),entry=text("details","","mg-strategy-entry");
+        const heading=text("summary",item.article);
+        heading.append(text("span",item.priority+" · "+labelOf(item.primary)+" · "+item.status,"mg-strategy-entry-meta"));
+        entry.append(heading);
+        entry.append(text("p","Тема мониторинга: "+topic.title+"."));
+        const questions=questionsOf(item.topicId);
+        if(questions.length)entry.append(text("p","Контрольные запросы: "+questions.join(" / ")));
+        entry.append(text("p","Сущности: "+item.entities.join(", ")+"."));
+        entry.append(text("p","Площадки: "+labelOf(item.primary)+"; альтернативная — "+labelOf(item.secondary)+"."));
+        entry.append(text("p","Коммерческий переход: "+item.commercial+"."));
+        matrix.append(entry);
+      }
+      if(!subset.length)matrix.append(text("p","Тем по выбранным фильтрам нет."));
+    };
+    for(const selector of Object.values(filters))selector.addEventListener("change",renderMatrix);
+    renderMatrix();
+  }
+
   async function mount(root,vocab,data){
     "use strict";
 const view=k=>root.querySelector('[data-view="'+k+'"]');
