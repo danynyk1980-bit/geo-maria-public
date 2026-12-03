@@ -1,5 +1,18 @@
 # GEO-monitoring-Maria — статус проекта
 
+## Прототип Gemini + Tavily — 03.12.2026
+
+- Подготовлен локальный provider-модуль с отдельной историей, каталогом из трёх контрольных тем, Tavily Search и Gemini без Google Search Grounding. Доступен запуск только одного выбранного вопроса; тестовый план и статус ключей работают без сетевых обращений.
+- API-ключ Tavily в текущем Windows Credential Manager отсутствует; ключ Gemini доступен. Выполнено 0 реальных вызовов и 0 расходов. Результаты не создавались и не добавлялись в GEO-базу.
+- 12 Node-тестов и 2 Python-теста прошли; включая mock-поиск/генерацию, контекст, классификацию, изолированное сохранение и интеграцию backend. Fake-credential self-test прошёл. Один backend-тест сначала получил локальное ограничение `connect EACCES 127.0.0.1`, затем повторный разрешённый прогон прошёл.
+- Проверены 35 тем, 52 формулировки, 83 успешных ответа и одна административная ошибка; основная база, публичный JSON и Tilda не изменялись. Локальный sidecar не создавался.
+- Текущая оценка Tavily для 35 поисков: 35 кредитов basic (0.28 USD эквивалента PAYG или месячная бесплатная квота), 70 кредитов advanced (0.56 USD PAYG). Gemini тарифицируется отдельно по фактическим токенам; полный расчёт зависит от длины контекста и ответа.
+- Условия хранения: Tavily разрешает хранить метаданные и производные результаты, но права на содержимое страниц остаются у правообладателей. Текущий прототип не архивирует поисковые выдержки. Для применяемого Gemini Enterprise Agent Platform без Grounding Generated Output относится к Customer Data; Google сообщает об ограниченном собственном хранении вне аккаунта и отсутствии обучения на Customer Data без разрешения.
+- Изменённые файлы прототипа остаются локальными и не опубликованы в репозитории. Обновлён только этот публичный статус.
+- Следующий шаг: сохранить Tavily-ключ через локальный помощник и затем выполнить один выбранный end-to-end запрос.
+
+Источники: [Tavily pricing](https://www.tavily.com/pricing), [Tavily credits](https://help.tavily.com/articles/8298987937-billing-credits-usage-limits), [Tavily output retention](https://help.tavily.com/articles/1612400809-storing-caching-retaining-output), [Tavily public display](https://help.tavily.com/articles/4025347510-displaying-publishing-output), [Google Cloud Gemini Service Terms](https://cloud.google.com/terms/service-terms), [Vertex AI model pricing](https://cloud.google.com/gemini-enterprise-agent-platform/generative-ai/pricing).
+
 ## Клиентская GEO-стратегия — 03.12.2026
 
 - По запросу пользователя опубликован в основной ветке `main` отдельный раздел виджета «Выводы и стратегия» после верхних KPI: аналитический вывод первого замера, три приоритета, пять первоочередных материалов, матрица 35 тем с фильтрами и пять рекомендуемых внешних площадок.
@@ -22,7 +35,7 @@
 - Первый рабочий прогон и повторная проверка квитанции остаются до согласования бюджета GitHub Actions и слияния PR.
 
 
-**Обновлено:** 03.12.2026, 20:59 MSK (2026-12-03T17:59:56Z)  
+**Обновлено:** 03.12.2026, 21:31 MSK (2026-12-03T18:31:01Z)  
 **Публичный снимок:** 83 успешных ответа · 35 тем · 52 формулировки · схема 6 · `bd2303ba72e35b131fa4`
 
 ## Текущее состояние
@@ -30,6 +43,7 @@
 - **OpenAI API:** работает — по текущей сводке пользователя.
 - **Gemini Express Mode:** подключён. Пользователь сообщает об успешном тесте `gemini-3-flash-preview`: ответ `4`, использовано 15 токенов. Тест в этом обновлении не повторялся.
 - **Gemini Google Search Grounding:** непосредственно проверен один вызов API: HTTP 200, фактическая `model_version=gemini-3-flash-preview`, `finish_reason=STOP`, непустой полный ответ, Grounding metadata, `web_search_queries` и Search Suggestions присутствуют. Текст ответа и поисковые данные показаны только на временной локальной странице; в базу, файлы и журнал не записывались.
+- **Gemini + Tavily:** локально подготовлен, офлайн-проверки прошли; реальный API-тест ожидает ключ Tavily. Пока не подключён к интерфейсу или основной базе.
 - **Конфигурация диагностики:** `google-genai 3.6.1`, метод `generate_content`, модель `gemini-3-flash-preview`, `thinking_level=low`, `max_output_tokens=4096`, Google Search включён. API usage: 15 prompt / 508 candidate / 373 thoughts / 896 total tokens. Параметры прошли локальную проверку SDK.
 - **Ограничение Google Grounding:** актуальные Service Specific Terms, раздел 20(k), запрещают анализировать/накапливать Grounded Results, Search Suggestions и Links для GEO-аналитики. Grounding с Google Search не подходит для длительного GEO-мониторинга без письменного разрешения Google.
 - **Диагностика Gemini 02.12.2026:** `google-genai` 3.6.1 и конструирование `google_search` повторно проверены встроенным Python проекта. В локальной базе выбраны три запроса, но вызовы не отправлены: в текущем профиле отсутствует зашифрованный файл ключа и переменные `GEMINI_API_KEY` / `GOOGLE_API_KEY`. Результат: 0 новых API-запросов, 0 токенов, 0 расходов; статус API и метаданные Grounding для этой попытки отсутствуют. GEO-база не изменялась.
@@ -112,9 +126,11 @@
 
 ## Следующий рекомендуемый шаг
 
-Оценить допустимую интеграцию Gemini с независимым поисковым API для регулярного GEO-мониторинга; отдельно проверить права на хранение результатов и источников.
+Сохранить Tavily-ключ в Credential Manager и запустить один выбранный контрольный вопрос; после оценки результата решить вопрос о подключении провайдера к локальному UI.
 
 ## Журнал значимых изменений
+
+- **03.12.2026:** подготовлен локальный изолированный прототип Gemini + Tavily. Tavily-ключ отсутствует, поэтому реальные API-вызовы не выполнялись; 12 Node- и 2 Python-теста, включая классификацию и запись в отдельный sidecar, прошли. Историческая база, public.json и Tilda остались без изменений. Подробности и официальные условия хранения приведены выше.
 
 - **03.12.2026:** установленный `google-genai 3.6.1` принял конфигурацию `thinking_level=low`, `max_output_tokens=4096` и `google_search`; выполнен ровно один контрольный запрос. API вернул HTTP 200, фактическую модель `gemini-3-flash-preview`, `finish_reason=STOP`, непустой ответ, Grounding metadata, `web_search_queries` и Search Suggestions. Usage: 15 prompt / 508 candidate / 373 thoughts / 896 total tokens. Ответ и поисковые данные показаны только пользователю во временной локальной странице и не сохранены. Изменён `Gemini/gemini_search_diagnostic.py`; GEO-база, публичный JSON и Tilda не менялись. Условия: [Grounding documentation](https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/grounding/grounding-with-google-search), [Service Specific Terms 20(k)](https://cloud.google.com/terms/service-terms).
 
