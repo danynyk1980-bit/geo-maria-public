@@ -3,14 +3,23 @@
   const host=document.getElementById("mgeo-public-widget"), script=document.currentScript, base=new URL(".",script.src);
   const fetchText=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(name+" · HTTP "+r.status);return r.text()};
   const fetchJson=async name=>{const r=await fetch(new URL(name,base),{credentials:"omit",cache:"no-store",referrerPolicy:"no-referrer",headers:{Accept:"application/json"},signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error(name+" · HTTP "+r.status);return r.json()};
+  const loadMatrixRuntime=()=>new Promise((resolve,reject)=>{if(window.MariaGeoArticleMatrix?.mount)return resolve();const node=document.createElement("script");node.src=new URL("article-matrix.js",base).href;node.async=true;node.onload=()=>window.MariaGeoArticleMatrix?.mount?resolve():reject(Error("article-matrix.js не инициализировался"));node.onerror=()=>reject(Error("Не удалось загрузить редакционную матрицу"));document.head.append(node)});
   async function start(){
     host.setAttribute("aria-busy","true");
     try{
-      const [html,vocab,data]=await Promise.all([fetchText("widget.html"),fetchJson("widget-config.json"),fetchJson("public.json")]);
+      await loadMatrixRuntime();
+      const [html,vocab,data,overviewHtml,matrixHtml,matrixData]=await Promise.all([fetchText("widget.html"),fetchJson("widget-config.json"),fetchJson("public.json"),fetchText("chatgpt-overview.html"),fetchText("article-matrix.html"),fetchJson("article-matrix-data.json")]);
       const parsed=new DOMParser().parseFromString(html,"text/html"), section=parsed.querySelector("section.mgeo-public");
       if(!section)throw Error("?????? ??? ?????? GEO ?? ?????? ????????");
+      const overview=new DOMParser().parseFromString(overviewHtml,"text/html").querySelector("section.geo-chatgpt-overview"),matrix=new DOMParser().parseFromString(matrixHtml,"text/html").querySelector("section#geo-article-matrix");
+      if(!overview||!matrix)throw Error("Не найдены клиентские блоки GEO");
+      matrix.classList.add("mg-full");
+      const overviewSlot=section.querySelector('[data-client-slot="chatgpt-overview"]'),matrixSlot=section.querySelector('[data-client-slot="article-matrix"]');
+      if(!overviewSlot||!matrixSlot)throw Error("Не найдены места клиентских блоков GEO");
+      overviewSlot.replaceWith(document.importNode(overview,true));matrixSlot.replaceWith(document.importNode(matrix,true));
       host.replaceChildren(document.importNode(section,true));
       await mount(host.querySelector(".mgeo-public"),vocab,data);
+      window.MariaGeoArticleMatrix.mount(host.querySelector("#geo-article-matrix"),matrixData);
       host.removeAttribute("aria-busy");
     }catch(error){
       host.removeAttribute("aria-busy");
@@ -91,6 +100,9 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
       }return d;
     }
     data=validate(data);
+    // Client-only display alias. The downloaded JSON, validation schema and local/admin sources remain unchanged.
+    const clientService=s=>s==="OpenAI API"?"ChatGPT":s;
+    data={...data,groups:data.groups.map(r=>({...r,service:clientService(r.service)}))};
     let notice="Загружен актуальный JSON · версия "+data.version;
     const matches=(r,skip)=>Object.entries(selected).every(([k,v])=>k===skip||!v||r[k]===v);
     const labels={rec:"Мария рекомендована",mention:"Мария упомянута",absent:"Не упомянута",found:"Мария найдена по имени",notfound:"Мария не найдена",none:"Нет данных"};
@@ -128,7 +140,7 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
           if(!found.length)card.append(el("p","Нет данных"));
           for(const r of found)for(const a of r.answers){
             const brand=branded(f),status=result([a],brand);
-            card.append(el("strong",title+" · "+r.service+" · "+f.question+" · "+fmt(r.date)+" · "+labels[status]));
+            card.append(el("strong",title+" · "+clientService(r.service)+" · "+f.question+" · "+fmt(r.date)+" · "+labels[status]));
             card.append(el("p",a.text.split(/\n\s*\n/u).find(x=>x.trim())?.trim().slice(0,240)||"Ответ сохранён."));
             const toggle=el("button","Читать полный ответ");toggle.type="button";toggle.setAttribute("aria-expanded","false");
             const body=el("div","");body.className="mg-answer";body.hidden=true;
@@ -194,7 +206,7 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
       const hits=sum(rs,"recommendations");
       view("insight").textContent=!rs.length?"Нет данных":!sum(rs,"blind")?"В выборке нет запросов без фамилии.":hits?"Рекомендация без фамилии встретилась в "+hits+" из "+sum(rs,"blind")+" ответов.":"В ответах на запросы без фамилии рекомендаций не обнаружено.";
       view("examples").replaceChildren();
-      for(const i of unique(rs.flatMap(r=>r.examples))){const e=vocab.examples[i];view("examples").append(el("strong",e.question),el("p",e.service+" · "+fmt(e.date)+" · "+e.note))}
+      for(const i of unique(rs.flatMap(r=>r.examples))){const e=vocab.examples[i];view("examples").append(el("strong",e.question),el("p",clientService(e.service)+" · "+fmt(e.date)+" · "+e.note))}
       if(!view("examples").childElementCount)view("examples").textContent="Нет опубликованных примеров в этом срезе.";
       for(const k of ["sources","competitors"]){
         const counts=new Map();for(const r of rs)for(const [label,n] of Object.entries(r[k]))counts.set(label,(counts.get(label)||0)+n);
@@ -211,3 +223,4 @@ const view=k=>root.querySelector('[data-view="'+k+'"]');
   }
   start();
 })();
+
