@@ -38,3 +38,4 @@
 #mgeo-public-widget{box-sizing:border-box;max-width:1180px;margin:0 auto;padding:clamp(16px,4vw,48px);background:#f2f6f4;color:#172e35;font:16px/1.5 system-ui,sans-serif}
 #mgeo-public-widget button{font:inherit;cursor:pointer;border:1px solid #739087;background:white;color:#174e42;border-radius:4px;padding:.45em .8em}
 #mgeo-public-widget :focus-visible{outline:3px solid #aa5700;outline-offset:3px}
+
